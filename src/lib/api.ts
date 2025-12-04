@@ -1,9 +1,11 @@
 import type { Patient } from './types';
 
-// Use environment variable at build time (CRA convention).
-// Make this include the `/api` prefix on the backend (recommended).
- //const API_BASE = (process.env.REACT_APP_API_BASE || 'http://localhost:4000') // fallback for dev
-const API_BASE = 'https://clinic-pulse-backen.onrender.com'
+// Use environment variable for API base
+// In production (Netlify), this will be /.netlify/functions/api
+// In development, it will default to http://localhost:4000
+const API_BASE = (typeof window !== 'undefined' && window.location.hostname !== 'localhost')
+  ? '/.netlify/functions/api' // Production: use serverless functions
+  : (process.env.REACT_APP_API_BASE || 'http://localhost:4000') // Development: use local backend
   .replace(/\/+$/, ''); // remove trailing slash
 
 function apiUrl(path: string) {
@@ -14,8 +16,8 @@ function apiUrl(path: string) {
 export async function getPatients(status?: string): Promise<Patient[]> {
   try {
     const url = status 
-      ? apiUrl(`/api/queue?status=${encodeURIComponent(status)}`)
-      : apiUrl('/api/queue');
+      ? apiUrl(`/queue?status=${encodeURIComponent(status)}`)
+      : apiUrl('/queue');
     
     const response = await fetch(url, { credentials: 'include' });
     
@@ -46,7 +48,7 @@ export async function createPatient(patient: {
   purpose?: string;
   note?: string;
 }): Promise<Patient> {
-  const response = await fetch(apiUrl('/api/patients'), {
+  const response = await fetch(apiUrl('/patients'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -68,7 +70,7 @@ export async function createPatient(patient: {
 }
 
 export async function startConsultation(patientId: number): Promise<Patient> {
-  const response = await fetch(apiUrl(`/api/patients/${patientId}/start`), {
+  const response = await fetch(apiUrl(`/patients/${patientId}/start`), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     credentials: 'include'
@@ -84,7 +86,7 @@ export async function startConsultation(patientId: number): Promise<Patient> {
 }
 
 export async function markPatientDone(patientId: number): Promise<Patient> {
-  const response = await fetch(apiUrl(`/api/patients/${patientId}/complete`), {
+  const response = await fetch(apiUrl(`/patients/${patientId}/complete`), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     credentials: 'include'
@@ -100,7 +102,7 @@ export async function markPatientDone(patientId: number): Promise<Patient> {
 }
 
 export async function cancelPatient(patientId: number): Promise<Patient> {
-  const response = await fetch(apiUrl(`/api/patients/${patientId}/cancel`), {
+  const response = await fetch(apiUrl(`/patients/${patientId}/cancel`), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     credentials: 'include'
@@ -116,7 +118,7 @@ export async function cancelPatient(patientId: number): Promise<Patient> {
 }
 
 export async function getDashboardStats() {
-  const response = await fetch(apiUrl('/api/dashboard'), { credentials: 'include' });
+  const response = await fetch(apiUrl('/dashboard'), { credentials: 'include' });
 
   if (!response.ok) {
     throw new Error(`Failed to fetch clinic stats (${response.status})`);
